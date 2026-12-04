@@ -4,6 +4,7 @@ import type Konva from 'konva'
 import { FRAMES, type Frame, type Pattern } from './frames'
 import { renderStrip, pattern, type LayoutKey, type Shot } from './render'
 import { GROUPS, svgUrl } from './stickers'
+import { saveDesign } from './lib'
 import { APP_NAME, HANDLE } from './config'
 
 type Item = { id: string; kind: 'text' | 'sticker'; text?: string; svg?: string; src?: string; plain?: boolean; fill?: string; fontFamily?: string; fontSize?: number; w?: number; x: number; y: number; rotation: number; scaleX: number; scaleY: number }
@@ -12,6 +13,7 @@ const BGS = ['#0E0D12', '#16243A', '#1F3D2B', '#7E1F27', '#B8323A', '#2B1A14', '
 const BORDERS = ['#F4EBDD', '#0E0D12', '#E0B25C', '#B8323A', '#2E4A3A', '#FFFFFF', '#16243A']
 const PATTERNS: Pattern[] = ['none', 'dots', 'stripes', 'stars', 'snow', 'plaid', 'checks']
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 }
+export type Saved = { layout: LayoutKey; frameId: string; shots: (Blob | null)[]; items: Item[]; look: Partial<Frame>; lines: { points: number[]; color: string; size: number }[]; tag: boolean; at: number }
 const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji",sans-serif'
 
 // Die-cut sticker look: white outline + soft shadow, drawn at 2x for sharpness.
@@ -30,9 +32,9 @@ function Sticker({ src, plain, ...p }: { src: string; plain?: boolean } & Record
   return <KImage image={img} width={156} height={156} shadowColor="#000" shadowBlur={8} shadowOpacity={0.35} shadowOffsetY={3} {...p} />
 }
 
-export default function Editor({ layout, frame, setFrame, shots, onRetake }: { layout: LayoutKey; frame: Frame; setFrame: (f: Frame) => void; shots: Shot[]; onRetake: () => void }) {
-  const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(false), drawing = useRef(false), up = useRef<HTMLInputElement>(null)
-  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>([]), [tab, setTab] = useState(''), [tag, setTag] = useState(true), [look, setLook] = useState<Partial<Frame>>({}), [pen, setPen] = useState(false), [penColor, setPenColor] = useState('#F4EBDD'), [penSize, setPenSize] = useState(6), [lines, setLines] = useState<{ points: number[]; color: string; size: number }[]>([]), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
+export default function Editor({ layout, frame, setFrame, shots, onRetake, restore }: { layout: LayoutKey; frame: Frame; setFrame: (f: Frame) => void; shots: Shot[]; onRetake: () => void; restore?: Saved | null }) {
+  const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(!!restore), first = useRef(true), drawing = useRef(false), up = useRef<HTMLInputElement>(null)
+  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>(restore?.items ?? []), [tab, setTab] = useState(''), [tag, setTag] = useState(restore?.tag ?? true), [look, setLook] = useState<Partial<Frame>>(restore?.look ?? {}), [pen, setPen] = useState(false), [saved, setSaved] = useState(''), [penColor, setPenColor] = useState('#F4EBDD'), [penSize, setPenSize] = useState(6), [lines, setLines] = useState<{ points: number[]; color: string; size: number }[]>(restore?.lines ?? []), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
   const eff: Frame = useMemo(() => ({ ...frame, ...look, bg2: look.bg ? undefined : frame.bg2, ink: look.bg ? (lum(look.bg) > 140 ? '#0E0D12' : '#F4EBDD') : frame.ink, pat: look.bg || look.pattern ? (look.border ?? frame.border) : frame.pat }), [frame, look])
   const { base, g } = useMemo(() => { const c = document.createElement('canvas'); return { base: c, g: renderStrip(c, layout, eff, shots, false) } }, [layout, eff, shots])
   const sc = Math.min(window.innerWidth - 32, 420) / g.W
@@ -42,6 +44,7 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
   const update = (id: string, patch: Partial<Item>) => setItems(p => p.map(i => (i.id === id ? { ...i, ...patch } : i)))
 
   useEffect(() => {
+    if (restore && first.current) return
     setItems(p => {
       if (init.current) return p.map(i => (i.id === 'cap' ? { ...i, text: frame.caption, fill: frame.ink } : i.id === 'sub' ? { ...i, text: frame.sub, fill: frame.ink } : i))
       init.current = true
@@ -52,9 +55,10 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
       ]
     })
   }, [frame])
-  useEffect(() => { setLook({}) }, [frame])
-  useEffect(() => { setItems(p => p.map(i => (i.id === 'cap' || i.id === 'sub' ? { ...i, fill: eff.ink } : i))) }, [eff.ink])
+  useEffect(() => { if (!(restore && first.current)) setLook({}) }, [frame])
+  useEffect(() => { if (restore && first.current) return; setItems(p => p.map(i => (i.id === 'cap' || i.id === 'sub' ? { ...i, fill: eff.ink } : i))) }, [eff.ink])
 
+  useEffect(() => { first.current = false }, [])
   useEffect(() => {
     const node = sel ? stage.current?.findOne('#' + sel) : null
     tr.current?.nodes(node ? [node] : []); tr.current?.getLayer()?.batchDraw()
@@ -70,6 +74,13 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => update(it.id, { x: e.target.x(), y: e.target.y() }),
     onTransformEnd: (e: Konva.KonvaEventObject<Event>) => { const t = e.target; update(it.id, { x: t.x(), y: t.y(), rotation: t.rotation(), scaleX: t.scaleX(), scaleY: t.scaleY() }) },
   })
+  const save = async () => {
+    try {
+      const blobs = await Promise.all(shots.map(s => (s ? new Promise<Blob | null>(r => s.toBlob(r, 'image/jpeg', 0.92)) : Promise.resolve(null))))
+      await saveDesign({ layout, frameId: frame.id, shots: blobs, items, look, lines, tag, at: Date.now() } satisfies Saved)
+      setSaved('Saved on this device')
+    } catch { setSaved('Could not save in this browser') }
+  }
   const pos = () => { const q = stage.current!.getPointerPosition()!; return [q.x / sc, q.y / sc] }
   const down = (e: Konva.KonvaEventObject<any>) => {
     if (pen) { drawing.current = true; const q = pos(); setLines(l => [...l, { points: [...q, ...q], color: penColor, size: penSize }]) }
@@ -156,13 +167,13 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
           {act.emoji.map(e => <button key={e} onClick={() => add({ kind: 'text', text: e, fontSize: 90, fontFamily: EMOJI_FONT })}>{e}</button>)}
         </div>
         <button onClick={() => up.current?.click()}>Upload your own sticker (PNG/photo)</button>
-        <input ref={up} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) add({ kind: 'sticker', src: URL.createObjectURL(f) }); e.target.value = '' }} />
+        <input ref={up} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) { const r = new FileReader(); r.onload = () => add({ kind: 'sticker', src: r.result as string }); r.readAsDataURL(f) } e.target.value = '' }} />
         <button onClick={() => add({ kind: 'text', text: 'your text', fill: '#F4EBDD', fontFamily: 'Fraunces', fontSize: 48, x: g.W / 2 - 100 })}>Add text</button>
 
         <h3>Frame</h3>
         <div className="chips">{FRAMES.map(f => <button key={f.id} className={'chip' + (f.id === frame.id ? ' on' : '')} onClick={() => setFrame(f)}><i style={{ background: f.bg }} />{f.name}</button>)}</div>
         <p className="hint">Changing the frame resets the caption text to that frame’s.</p>
-        <div className="row"><button onClick={() => setTag(t => !t)}>Tag {HANDLE}: {tag ? 'on' : 'off'}</button></div>
+        <div className="row"><button onClick={() => setTag(t => !t)}>Tag {HANDLE}: {tag ? 'on' : 'off'}</button><button onClick={save}>Save to re-edit</button>{saved && <span className="hint">{saved}</span>}</div>
         <div className="row"><button className="primary" onClick={download}>Download PNG</button><button className="primary" onClick={story}>Download for Story</button><button onClick={onRetake}>Retake photos</button></div>
       </div>
     </section>
