@@ -8,7 +8,7 @@ export type LayoutKey = keyof typeof LAYOUTS
 export type Shot = HTMLCanvasElement | null
 const rng = (s: number) => () => (s = (s * 16807) % 2147483647) / 2147483647
 
-function pattern(c: CanvasRenderingContext2D, f: Frame, W: number, H: number) {
+export function pattern(c: CanvasRenderingContext2D, f: Frame, W: number, H: number) {
   c.save(); c.fillStyle = c.strokeStyle = f.pat; const r = rng(7)
   if (f.pattern === 'dots') { c.globalAlpha = 0.55; for (let y = 18, j = 0; y < H; y += 40, j++) for (let x = j % 2 ? 38 : 18; x < W; x += 40) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill() } }
   if (f.pattern === 'stripes') { c.globalAlpha = 0.45; c.lineWidth = 16; for (let i = -H; i < W; i += 48) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.stroke() } }

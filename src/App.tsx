@@ -31,6 +31,7 @@ export default function App() {
       </div></section>}
       {step === 'capture' && <Capture layout={layout} shots={shots} setShots={setShots} onDone={() => setStep('result')} />}
       {step === 'result' && <Editor layout={layout} frame={frame} setFrame={setFrame} shots={shots} onRetake={() => setStep('capture')} />}
+      <footer>Made by <a href="https://instagram.com/kaizen.xcx" target="_blank" rel="noreferrer">@kaizen.xcx</a>. Your photos never leave your device.</footer>
     </main>
   )
 }

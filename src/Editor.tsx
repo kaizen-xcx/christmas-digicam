@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Image as KImage, Text, Transformer } from 'react-konva'
 import type Konva from 'konva'
 import { FRAMES, type Frame } from './frames'
-import { renderStrip, type LayoutKey, type Shot } from './render'
+import { renderStrip, pattern, type LayoutKey, type Shot } from './render'
 import { GROUPS, svgUrl } from './stickers'
-import { APP_NAME } from './config'
+import { APP_NAME, HANDLE } from './config'
 
 type Item = { id: string; kind: 'text' | 'sticker'; text?: string; svg?: string; src?: string; fill?: string; fontFamily?: string; fontSize?: number; w?: number; x: number; y: number; rotation: number; scaleX: number; scaleY: number }
 const COLORS = ['#F4EBDD', '#0E0D12', '#B8323A', '#2E4A3A', '#E0B25C', '#FFFFFF']
@@ -28,7 +28,7 @@ function Sticker({ src, ...p }: { src: string } & Record<string, any>) {
 
 export default function Editor({ layout, frame, setFrame, shots, onRetake }: { layout: LayoutKey; frame: Frame; setFrame: (f: Frame) => void; shots: Shot[]; onRetake: () => void }) {
   const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(false), up = useRef<HTMLInputElement>(null)
-  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>([]), [tab, setTab] = useState(''), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
+  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>([]), [tab, setTab] = useState(''), [tag, setTag] = useState(true), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
   const { base, g } = useMemo(() => { const c = document.createElement('canvas'); return { base: c, g: renderStrip(c, layout, frame, shots, false) } }, [layout, frame, shots])
   const sc = Math.min(window.innerWidth - 32, 420) / g.W
   useEffect(() => { fetch('/stickers/index.json').then(r => r.json()).then(setPacks).catch(() => {}) }, [])
@@ -68,6 +68,25 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
     setTimeout(() => { const a = document.createElement('a'); a.href = stage.current!.toDataURL({ pixelRatio: 1 / sc }); a.download = `${APP_NAME.toLowerCase().replace(/\s+/g, '-')}-strip.png`; a.click() }, 80)
   }
 
+  const story = () => {
+    setSel(null)
+    setTimeout(() => {
+      const strip = new window.Image()
+      strip.onload = () => {
+        const c = document.createElement('canvas'); c.width = 1080; c.height = 1920
+        const x = c.getContext('2d')!, gr = x.createLinearGradient(0, 0, 0, 1920)
+        gr.addColorStop(0, frame.bg); gr.addColorStop(1, frame.bg2 ?? frame.bg); x.fillStyle = gr; x.fillRect(0, 0, 1080, 1920)
+        pattern(x, frame, 1080, 1920); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 0, 1080, 1920)
+        // keep clear of Instagram's top and bottom story UI
+        const k = Math.min(860 / strip.width, 1340 / strip.height), w = strip.width * k, h = strip.height * k
+        x.save(); x.translate(540, 960); x.rotate(-0.03); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 40; x.shadowOffsetY = 16
+        x.drawImage(strip, -w / 2, -h / 2, w, h); x.restore()
+        const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `${APP_NAME.toLowerCase().replace(/\s+/g, '-')}-story.png`; a.click()
+      }
+      strip.src = stage.current!.toDataURL({ pixelRatio: 1 / sc })
+    }, 80)
+  }
+
   return (
     <section className="result">
       <div className="stagewrap">
@@ -78,6 +97,7 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
             {items.map(it => it.kind === 'sticker'
               ? <Sticker key={it.id} src={it.src ?? svgUrl(it.svg!)} {...common(it)} />
               : <Text key={it.id} text={it.text} fill={it.fill} fontFamily={it.fontFamily} fontStyle={it.fontFamily === 'Fraunces' ? 'bold' : 'normal'} fontSize={it.fontSize} width={it.w} align="center" {...common(it)} />)}
+            {tag && <Text text={HANDLE} x={0} y={g.H - 30 * g.k} width={g.W} align="center" fontSize={16 * g.k} fontFamily="DM Sans" fill={frame.ink} opacity={0.65} listening={false} />}
             <Transformer ref={tr} keepRatio rotateEnabled anchorSize={16} borderStroke="#E0B25C" anchorStroke="#E0B25C" enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']} boundBoxFunc={(o, nb) => (Math.abs(nb.width) < 24 ? o : nb)} />
           </Layer>
         </Stage>
@@ -107,7 +127,8 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
         <h3>Frame</h3>
         <div className="chips">{FRAMES.map(f => <button key={f.id} className={'chip' + (f.id === frame.id ? ' on' : '')} onClick={() => setFrame(f)}><i style={{ background: f.bg }} />{f.name}</button>)}</div>
         <p className="hint">Changing the frame resets the caption text to that frame’s.</p>
-        <div className="row"><button className="primary" onClick={download}>Download PNG</button><button onClick={onRetake}>Retake photos</button></div>
+        <div className="row"><button onClick={() => setTag(t => !t)}>Tag {HANDLE}: {tag ? 'on' : 'off'}</button></div>
+        <div className="row"><button className="primary" onClick={download}>Download PNG</button><button className="primary" onClick={story}>Download for Story</button><button onClick={onRetake}>Retake photos</button></div>
       </div>
     </section>
   )

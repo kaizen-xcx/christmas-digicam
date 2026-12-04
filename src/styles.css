@@ -43,3 +43,4 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sw{display:flex;gap:6px}.sw button{width:28px;height:28px;padding:0;border-radius:50%}
 .tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
 .tray button{padding:6px;font-size:28px;line-height:1;display:grid;place-items:center;aspect-ratio:1}.tray img{width:100%;height:100%}
+footer{text-align:center;opacity:.75;margin-top:36px;font-size:14px}footer a{color:var(--gold)}
