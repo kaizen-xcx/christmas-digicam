@@ -1,0 +1,85 @@
+[
+ {
+  "name": "Cute Xmas",
+  "files": [
+   "tree.png",
+   "santa.png",
+   "mrsclaus.png",
+   "elf.png",
+   "reindeer.png",
+   "snowman.png",
+   "snowflake.png",
+   "gift.png",
+   "bell.png",
+   "socks.png",
+   "star.png",
+   "sled.png",
+   "candy.png",
+   "lollipop.png",
+   "cookie.png",
+   "milk.png"
+  ]
+ },
+ {
+  "name": "Cute Funny",
+  "files": [
+   "cool.png",
+   "zany.png",
+   "cold.png",
+   "sleepy.png",
+   "upside.png",
+   "halo.png",
+   "eyeroll.png",
+   "giggle.png",
+   "smirk.png",
+   "hot.png",
+   "woozy.png",
+   "ghost.png",
+   "skull.png",
+   "plead.png",
+   "party.png"
+  ]
+ },
+ {
+  "name": "Cute New Year",
+  "files": [
+   "fireworks.png",
+   "sparkler.png",
+   "cheers.png",
+   "champagne.png",
+   "popper.png",
+   "confetti.png",
+   "discoball.png",
+   "midnight.png",
+   "sparkles.png",
+   "balloon.png",
+   "dancer.png",
+   "dancing.png",
+   "crown.png",
+   "trophy.png",
+   "hearteyes.png"
+  ]
+ },
+ {
+  "name": "Cute Cozy",
+  "files": [
+   "cocoa.png",
+   "choc.png",
+   "teddy.png",
+   "books.png",
+   "scarf.png",
+   "gloves.png",
+   "candle.png",
+   "moon.png",
+   "penguin.png",
+   "panda.png",
+   "fox.png",
+   "bear.png",
+   "cat.png",
+   "dog.png",
+   "bunny.png",
+   "sparkleheart.png",
+   "bow.png"
+  ]
+ }
+]

@@ -6,21 +6,34 @@ import { renderStrip, type LayoutKey, type Shot } from './render'
 import { GROUPS, svgUrl } from './stickers'
 import { APP_NAME } from './config'
 
-type Item = { id: string; kind: 'text' | 'sticker'; text?: string; svg?: string; fill?: string; fontFamily?: string; fontSize?: number; w?: number; x: number; y: number; rotation: number; scaleX: number; scaleY: number }
+type Item = { id: string; kind: 'text' | 'sticker'; text?: string; svg?: string; src?: string; fill?: string; fontFamily?: string; fontSize?: number; w?: number; x: number; y: number; rotation: number; scaleX: number; scaleY: number }
 const COLORS = ['#F4EBDD', '#0E0D12', '#B8323A', '#2E4A3A', '#E0B25C', '#FFFFFF']
 const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji",sans-serif'
 
-function Sticker({ svg, ...p }: { svg: string } & Record<string, any>) {
-  const [img, setImg] = useState<HTMLImageElement>()
-  useEffect(() => { const i = new window.Image(); i.onload = () => setImg(i); i.src = svgUrl(svg) }, [svg])
-  return <KImage image={img} width={140} height={140} {...p} />
+// Die-cut sticker look: white outline + soft shadow, drawn at 2x for sharpness.
+function cutout(img: HTMLImageElement) {
+  const S = 280, pad = 16, r = 10, c = document.createElement('canvas'); c.width = c.height = S + pad * 2
+  const x = c.getContext('2d')!, k = Math.min(S / img.width, S / img.height), w = img.width * k, h = img.height * k
+  const ox = pad + (S - w) / 2, oy = pad + (S - h) / 2
+  for (let a = 0; a < 28; a++) x.drawImage(img, ox + Math.cos((a / 28) * 6.2832) * r, oy + Math.sin((a / 28) * 6.2832) * r, w, h)
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height)
+  x.globalCompositeOperation = 'source-over'; x.drawImage(img, ox, oy, w, h)
+  return c
+}
+function Sticker({ src, ...p }: { src: string } & Record<string, any>) {
+  const [img, setImg] = useState<HTMLCanvasElement>()
+  useEffect(() => { const i = new window.Image(); i.onload = () => setImg(cutout(i)); i.src = src }, [src])
+  return <KImage image={img} width={156} height={156} shadowColor="#000" shadowBlur={8} shadowOpacity={0.35} shadowOffsetY={3} {...p} />
 }
 
 export default function Editor({ layout, frame, setFrame, shots, onRetake }: { layout: LayoutKey; frame: Frame; setFrame: (f: Frame) => void; shots: Shot[]; onRetake: () => void }) {
-  const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(false)
-  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>([]), [tab, setTab] = useState(0)
+  const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(false), up = useRef<HTMLInputElement>(null)
+  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>([]), [tab, setTab] = useState(''), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
   const { base, g } = useMemo(() => { const c = document.createElement('canvas'); return { base: c, g: renderStrip(c, layout, frame, shots, false) } }, [layout, frame, shots])
   const sc = Math.min(window.innerWidth - 32, 420) / g.W
+  useEffect(() => { fetch('/stickers/index.json').then(r => r.json()).then(setPacks).catch(() => {}) }, [])
+  const tabs = [...packs.map(p => ({ name: p.name, files: p.files, svgs: [] as string[], emoji: [] as string[] })), ...GROUPS.map(g => ({ ...g, files: [] as string[] }))]
+  const act = tabs.find(t => t.name === tab) ?? tabs[0]
   const update = (id: string, patch: Partial<Item>) => setItems(p => p.map(i => (i.id === id ? { ...i, ...patch } : i)))
 
   useEffect(() => {
@@ -63,7 +76,7 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
           <Layer>
             <KImage image={base} listening={false} />
             {items.map(it => it.kind === 'sticker'
-              ? <Sticker key={it.id} svg={it.svg!} {...common(it)} />
+              ? <Sticker key={it.id} src={it.src ?? svgUrl(it.svg!)} {...common(it)} />
               : <Text key={it.id} text={it.text} fill={it.fill} fontFamily={it.fontFamily} fontStyle={it.fontFamily === 'Fraunces' ? 'bold' : 'normal'} fontSize={it.fontSize} width={it.w} align="center" {...common(it)} />)}
             <Transformer ref={tr} keepRatio rotateEnabled anchorSize={16} borderStroke="#E0B25C" anchorStroke="#E0B25C" enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']} boundBoxFunc={(o, nb) => (Math.abs(nb.width) < 24 ? o : nb)} />
           </Layer>
@@ -81,11 +94,14 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake }: { l
         ) : <p className="hint">Tap the caption or a sticker to edit, move, resize, rotate or delete it.</p>}
 
         <h3>Stickers</h3>
-        <div className="chips">{GROUPS.map((gr, i) => <button key={gr.name} className={'chip' + (i === tab ? ' on' : '')} onClick={() => setTab(i)}>{gr.name}</button>)}</div>
+        <div className="chips">{tabs.map(t => <button key={t.name} className={'chip' + (t.name === act.name ? ' on' : '')} onClick={() => setTab(t.name)}>{t.name}</button>)}</div>
         <div className="tray">
-          {GROUPS[tab].svgs.map((s, i) => <button key={i} onClick={() => add({ kind: 'sticker', svg: s })}><img src={svgUrl(s)} alt="" /></button>)}
-          {GROUPS[tab].emoji.map(e => <button key={e} onClick={() => add({ kind: 'text', text: e, fontSize: 90, fontFamily: EMOJI_FONT })}>{e}</button>)}
+          {act.files.map(f => <button key={f} onClick={() => add({ kind: 'sticker', src: `/stickers/${f}` })}><img src={`/stickers/${f}`} alt="" /></button>)}
+          {act.svgs.map((sv, i) => <button key={i} onClick={() => add({ kind: 'sticker', svg: sv })}><img src={svgUrl(sv)} alt="" /></button>)}
+          {act.emoji.map(e => <button key={e} onClick={() => add({ kind: 'text', text: e, fontSize: 90, fontFamily: EMOJI_FONT })}>{e}</button>)}
         </div>
+        <button onClick={() => up.current?.click()}>Upload your own sticker (PNG/photo)</button>
+        <input ref={up} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) add({ kind: 'sticker', src: URL.createObjectURL(f) }); e.target.value = '' }} />
         <button onClick={() => add({ kind: 'text', text: 'your text', fill: '#F4EBDD', fontFamily: 'Fraunces', fontSize: 48, x: g.W / 2 - 100 })}>Add text</button>
 
         <h3>Frame</h3>
