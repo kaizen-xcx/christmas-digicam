@@ -49,9 +49,24 @@ const cozy = [
   `<path d="M50 4Q54 46 96 50Q54 54 50 96Q46 54 4 50Q46 46 50 4Z" fill="${C}"/>`,
   `<circle cx="50" cy="52" r="34" fill="#C98F4E"/><circle cx="38" cy="42" r="4" fill="#4A2A14"/><circle cx="60" cy="38" r="4" fill="#4A2A14"/><circle cx="56" cy="62" r="4" fill="#4A2A14"/><circle cx="36" cy="64" r="4" fill="#4A2A14"/><circle cx="68" cy="54" r="3" fill="#4A2A14"/>`,
 ]
+const sp = (x: number, y: number, r: number, f: string) => `<path d="M${x} ${y - r}Q${x + r / 5} ${y - r / 5} ${x + r} ${y}Q${x + r / 5} ${y + r / 5} ${x} ${y + r}Q${x - r / 5} ${y + r / 5} ${x - r} ${y}Q${x - r / 5} ${y - r / 5} ${x} ${y - r}Z" fill="${f}"/>`
+const pts = '6,34 94,34 98,38 94,42 98,46 94,50 98,54 94,58 98,62 94,66 6,66 2,62 6,58 2,54 6,50 2,46 6,42 2,38'
+const tape = (fill: string, deco: string) => `<clipPath id="t"><polygon points="${pts}"/></clipPath><polygon points="${pts}" fill="${fill}" opacity=".88"/><g clip-path="url(#t)">${deco}</g>`
+const dots = (f: string, r = 3) => Array.from({ length: 12 }, (_, i) => `<circle cx="${12 + i * 7.4}" cy="${i % 2 ? 42 : 58}" r="${r}" fill="${f}"/>`).join('')
+const stripes = (f: string, w = 7) => `<path d="M-10 70L20 30M10 70L40 30M30 70L60 30M50 70L80 30M70 70L100 30M90 70L120 30" stroke="${f}" stroke-width="${w}"/>`
+const dust = (f: string, n: number, seed: number) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, () => `<circle cx="${6 + r() * 88}" cy="${6 + r() * 88}" r="${0.8 + r() * 2.4}" fill="${f}"/>`).join('') }
+const washi = [
+  tape(R, stripes(C)), tape(G, dots(Y)), tape(C, dots(R)), tape(Y, sp(20, 50, 8, '#fff') + sp(45, 44, 6, '#fff') + sp(65, 56, 9, '#fff') + sp(85, 46, 6, '#fff')),
+  tape('#7E1F27', `<path d="M0 44H100M0 58H100M28 30V70M58 30V70M84 30V70" stroke="${K}" stroke-width="5" opacity=".5"/>`), tape('#16243A', dots(C, 2.2)), tape(K, stripes(Y, 4)),
+  sp(30, 30, 14, Y) + sp(68, 24, 9, Y) + sp(72, 66, 16, Y) + sp(28, 72, 8, C) + sp(50, 50, 6, Y),
+  sp(26, 28, 12, '#DCE8F2') + sp(70, 30, 8, C) + sp(66, 70, 15, '#DCE8F2') + sp(30, 72, 9, C) + sp(50, 50, 5, C),
+  sp(14, 80, 8, Y) + sp(32, 62, 6, C) + sp(50, 48, 10, Y) + sp(70, 32, 6, C) + sp(86, 18, 8, Y),
+  dust(Y, 18, 3) + dust(C, 14, 5) + dust(R, 8, 9), dust('#fff', 40, 11),
+]
 export const GROUPS = [
   { name: 'Christmas', svgs: christmas, emoji: ['🎄', '🎁', '🔔', '🦌', '⛄', '❄️', '🌟', '🎅', '🤶', '🧝', '🕯️', '🧦'] },
   { name: 'Funny', svgs: funny, emoji: ['😎', '🤪', '🥶', '😴', '🙃', '😇', '🙄', '🤭', '💅', '🫠'] },
   { name: 'New Year', svgs: newyear, emoji: ['🎆', '🎇', '🥂', '🍾', '🎉', '🎊', '🪩', '🕛', '✨', '🥳'] },
   { name: 'Cozy', svgs: cozy, emoji: ['☕', '🍫', '🧣', '🧤', '🍪', '🥛', '🛷', '🧸', '📚', '💖'] },
+  { name: 'Washi & Glitter', svgs: washi, emoji: [] as string[], plain: true },
 ]
