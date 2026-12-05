@@ -19,27 +19,62 @@ export function pattern(c: CanvasRenderingContext2D, f: Frame, W: number, H: num
   c.restore()
 }
 
-export type Look = 'original' | 'cozy' | 'film'
-// cozy = gentle warm phone-camera look; film = the old punchy digicam look; original = untouched.
+export type Look = 'original' | 'cozy' | 'digicam'
+// cozy = cool-shadow / warm-highlight evening glow. digicam = dreamy soft-focus 2000s point-and-shoot with a sunny yellow cast.
 const LOOKS = {
-  cozy: { r: [1.04, 4], g: [1.0, 2], b: [0.94, 0], sat: 1.08, con: 1.03, fade: 0.94, lift: 10, noise: 3, vig: 0.12 },
-  film: { r: [1.08, 8], g: [1.02, 0], b: [0.9, 0], sat: 1, con: 1.12, fade: 1, lift: 0, noise: 20, vig: 0.35 },
+  cozy: { expo: 1.0, sat: 1.0, con: 1.06, fade: 0.93, lift: 12, sh: [-9, 2, 14], hi: [12, 5, -10], noise: 4, thr: 172, blur: 0.22, bloom: 0.5, edge: false, sun: false, vig: 'rgba(8,18,40,0.3)' },
+  digicam: { expo: 1.07, sat: 1.18, con: 0.94, fade: 0.95, lift: 16, sh: [6, 4, -6], hi: [24, 13, -28], noise: 10, thr: 150, blur: 0.4, bloom: 0.7, edge: true, sun: true, vig: 'rgba(70,35,0,0.28)' },
+}
+const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
+// Cross-browser blur: halve the image n times, then scale it back up (works on Safari too).
+function blur(src: HTMLCanvasElement, n = 3) {
+  let cur = src; const sizes = [[src.width, src.height]]
+  for (let i = 0; i < n; i++) { const [pw, ph] = sizes[sizes.length - 1], t = mk(pw / 2, ph / 2), g = t.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, t.width, t.height); sizes.push([t.width, t.height]); cur = t }
+  for (let i = n - 1; i >= 0; i--) { const [pw, ph] = sizes[i], t = mk(pw, ph), g = t.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, pw, ph); cur = t }
+  return cur
 }
 function applyLook(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, mode: Look) {
-  if (mode === 'original') return
-  const P = LOOKS[mode], img = c.getImageData(x, y, w, h), d = img.data
+  const P = (LOOKS as Record<string, (typeof LOOKS)['cozy']>)[mode]
+  if (!P) return
+  const base = mk(w, h), bg = base.getContext('2d')!
+  bg.drawImage(c.canvas, x, y, w, h, 0, 0, w, h)
+  const img = bg.getImageData(0, 0, w, h), d = img.data, hi = bg.createImageData(w, h), hd = hi.data
+  const cl = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v)
   for (let i = 0; i < d.length; i += 4) {
-    let r = d[i] * P.r[0] + P.r[1], g = d[i + 1] * P.g[0] + P.g[1], b = d[i + 2] * P.b[0] + P.b[1]
-    const l = 0.299 * r + 0.587 * g + 0.114 * b, n = (Math.random() - 0.5) * P.noise
-    r = l + (r - l) * P.sat; g = l + (g - l) * P.sat; b = l + (b - l) * P.sat
-    d[i] = ((r - 128) * P.con + 128) * P.fade + P.lift + n
-    d[i + 1] = ((g - 128) * P.con + 128) * P.fade + P.lift + n
-    d[i + 2] = ((b - 128) * P.con + 128) * P.fade + P.lift + n
+    let r = d[i] * P.expo, g = d[i + 1] * P.expo, b = d[i + 2] * P.expo
+    const l0 = 0.299 * r + 0.587 * g + 0.114 * b
+    r = l0 + (r - l0) * P.sat; g = l0 + (g - l0) * P.sat; b = l0 + (b - l0) * P.sat
+    r = (r - 128) * P.con + 128; g = (g - 128) * P.con + 128; b = (b - 128) * P.con + 128
+    r = r * P.fade + P.lift; g = g * P.fade + P.lift; b = b * P.fade + P.lift
+    const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255, ws = (1 - l) * (1 - l), wh = l * l, n = (Math.random() - 0.5) * P.noise
+    r = cl(r + P.sh[0] * ws + P.hi[0] * wh + n); g = cl(g + P.sh[1] * ws + P.hi[1] * wh + n); b = cl(b + P.sh[2] * ws + P.hi[2] * wh + n)
+    d[i] = r; d[i + 1] = g; d[i + 2] = b
+    const k = Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b - P.thr) / (255 - P.thr))
+    hd[i] = r * k; hd[i + 1] = g * k; hd[i + 2] = b * k; hd[i + 3] = 255
   }
-  c.putImageData(img, x, y)
-  const gr = c.createRadialGradient(x + w / 2, y + h / 2, h * 0.35, x + w / 2, y + h / 2, h * 0.85)
-  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${P.vig})`)
-  c.fillStyle = gr; c.fillRect(x, y, w, h)
+  bg.putImageData(img, 0, 0)
+  const hc = mk(w, h); hc.getContext('2d')!.putImageData(hi, 0, 0)
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip()
+  c.drawImage(base, x, y)
+  c.globalAlpha = P.blur; c.drawImage(blur(base, 3), x, y)               // soft focus
+  if (P.edge) {                                                          // dreamy lens falloff at the edges
+    const e = mk(w, h), eg = e.getContext('2d')!; eg.drawImage(blur(base, 4), 0, 0)
+    const m = eg.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.8); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)')
+    eg.globalCompositeOperation = 'destination-in'; eg.fillStyle = m; eg.fillRect(0, 0, w, h)
+    c.globalAlpha = 1; c.drawImage(e, x, y)
+  }
+  c.globalAlpha = P.bloom; c.globalCompositeOperation = 'screen'; c.drawImage(blur(hc, 3), x, y)   // glow around bright spots
+  c.globalAlpha = 1
+  if (P.sun) {                                                           // golden sunlight leak + warm wash
+    const sg = c.createRadialGradient(x + w * 0.16, y + h * 0.04, 0, x + w * 0.16, y + h * 0.04, w * 0.95)
+    sg.addColorStop(0, 'rgba(255,208,90,0.6)'); sg.addColorStop(0.5, 'rgba(255,170,60,0.18)'); sg.addColorStop(1, 'rgba(255,170,60,0)')
+    c.fillStyle = sg; c.fillRect(x, y, w, h)
+    c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,196,80,0.2)'; c.fillRect(x, y, w, h)
+  }
+  c.globalCompositeOperation = 'source-over'
+  const vg = c.createRadialGradient(x + w / 2, y + h / 2, h * 0.35, x + w / 2, y + h / 2, h * 0.9); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, P.vig)
+  c.fillStyle = vg; c.fillRect(x, y, w, h)
+  c.restore()
 }
 
 export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, shots: Shot[], caption = true, look: Look = 'original') {

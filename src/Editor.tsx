@@ -149,7 +149,7 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake, resto
         </div>
 
         <h3>Photo look</h3>
-        <div className="chips">{(['original', 'cozy', 'film'] as Look[]).map(l => <button key={l} className={'chip' + (photoLook === l ? ' on' : '')} onClick={() => setPhotoLook(l)}>{l === 'original' ? 'Original' : l === 'cozy' ? 'Cozy' : 'Film'}</button>)}</div>
+        <div className="chips">{(['original', 'cozy', 'digicam'] as Look[]).map(l => <button key={l} className={'chip' + (photoLook === l ? ' on' : '')} onClick={() => setPhotoLook(l)}>{l === 'original' ? 'Original' : l === 'cozy' ? 'Cozy' : 'Digicam'}</button>)}</div>
 
         <h3>Colors</h3>
         <div className="ctl">
