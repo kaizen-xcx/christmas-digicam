@@ -31,23 +31,3 @@ export async function saveDesign(d: unknown) {
 export async function loadDesign<T>(): Promise<T | null> {
   try { const x = await db(); return await new Promise<T | null>(res => { const r = x.transaction('kv').objectStore('kv').get('last'); r.onsuccess = () => res((r.result as T) ?? null); r.onerror = () => res(null) }) } catch { return null }
 }
-
-// Original music-box loop, generated live (no audio files, no copyright).
-let mus: { ctx: AudioContext; id: number; master: GainNode } | null = null
-const CH = [[261.63, 329.63, 392, 493.88, 523.25], [220, 261.63, 329.63, 392, 440], [174.61, 220, 261.63, 329.63, 349.23], [196, 246.94, 293.66, 349.23, 392]]
-const PAT = [0, 2, 1, 3, 2, 4, 3, 1]
-export function toggleMusic(): boolean {
-  if (mus) { const m = mus; mus = null; clearInterval(m.id); m.master.gain.setTargetAtTime(0, m.ctx.currentTime, 0.3); setTimeout(() => m.ctx.close(), 900); return false }
-  const ctx = new (window.AudioContext || (window as any).webkitAudioContext)(), master = ctx.createGain()
-  master.gain.value = 0.14; master.connect(ctx.destination)
-  let next = ctx.currentTime + 0.1, step = 0
-  const note = (f: number, t: number) => {
-    for (const [m, g] of [[1, 1], [2, 0.25]]) {
-      const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f * m
-      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.5 * g, t + 0.01); e.gain.exponentialRampToValueAtTime(0.001, t + 1.4)
-      o.connect(e).connect(master); o.start(t); o.stop(t + 1.5)
-    }
-  }
-  const tick = () => { while (next < ctx.currentTime + 0.4) { const bar = Math.floor(step / 8) % 4, i = step % 8; note(CH[bar][PAT[i]], next); if (i === 0) note(CH[bar][0] / 2, next); next += 0.42; step++ } }
-  tick(); mus = { ctx, id: window.setInterval(tick, 150), master }; return true
-}

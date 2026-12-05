@@ -10,7 +10,7 @@ A free, in-browser photobooth with a digicam look. Pick a layout and frame, snap
 - Camera capture with countdown, flash, shutter sound, retake, mirror and auto-sequence, or upload from your gallery
 - Editor: drag, resize and rotate stickers; editable text; doodle pen; washi tape and glitter
 - Export: PNG strip, Story-ready 1080×1920 image, optional tag
-- Save your last design and re-edit it later; optional music-box loop
+- Save your last design and re-edit it later
 - Private: everything runs in your browser. Photos never leave your device.
 
 ## Tech
