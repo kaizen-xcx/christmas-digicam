@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export default function Scenery() {
+export default function Scenery({ fly, onFly }: { fly: number; onFly: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = cv.current!, x = c.getContext('2d')!
@@ -25,8 +25,11 @@ export default function Scenery() {
       <canvas ref={cv} className="snow" aria-hidden="true" />
       <div className="lights" aria-hidden="true" />
       <div className="drift" aria-hidden="true" />
+      <Fence />
+      <House />
       <Tree />
       <Snowman />
+      <Sleigh key={fly} onFly={onFly} />
     </>
   )
 }
@@ -116,6 +119,107 @@ function Snowman() {
       <path d="M119 92L171 101L121 105Z" fill="url(#sc)" /><path d="M134 95l2 8M149 97l1.5 6M121 94l45 7" stroke="#a63d10" strokeWidth="1" opacity=".55" fill="none" />
       {[[100, 108], [108, 113.5], [118, 116.5], [128, 116.5], [138, 113.5], [146, 108]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="3" ry="2.6" fill="url(#sk)" />)}
       {[[121, 180], [121, 200], [122, 244], [122, 266], [122, 288]].map(([x, y], i) => <g key={i}><ellipse cx={x} cy={y} rx="5.2" ry="4.6" fill="url(#sk)" /><circle cx={x - 1.6} cy={y - 1.6} r="1.2" fill="#fff" opacity=".7" /></g>)}
+    </svg>
+  )
+}
+
+function Fence() {
+  const bow = (x: number, y: number) => <g><path d={`M${x} ${y}q-14-12-18-2 2 10 18 2zM${x} ${y}q14-12 18-2-2 10-18 2z`} fill="#2e7d4f" stroke="#17482c" strokeWidth="1" /><path d={`M${x} ${y}q-6 12-12 16M${x} ${y}q6 12 12 16`} stroke="#2e7d4f" strokeWidth="3.5" fill="none" /><circle cx={x} cy={y} r="3.4" fill="#c8202f" /></g>
+  return (
+    <svg className="fence" aria-hidden="true">
+      <defs>
+        <pattern id="cs" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="16" height="16" fill="#fff" /><rect width="8" height="16" fill="#c8202f" /></pattern>
+        <pattern id="cane" width="138" height="72" patternUnits="userSpaceOnUse">
+          {[15, 61, 107].map(x => { const d = `M${x} 72V28a10 10 0 0 1 20 0`; return <g key={x}><path d={d} fill="none" stroke="#000" strokeOpacity=".2" strokeWidth="9" strokeLinecap="round" transform="translate(2 1)" /><path d={d} fill="none" stroke="url(#cs)" strokeWidth="9" strokeLinecap="round" /><path d={`M${x - 2} 70V30a8 8 0 0 1 8-8`} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2" strokeLinecap="round" /><path d={`M${x + 3} 70V30`} stroke="#000" strokeOpacity=".16" strokeWidth="2" /></g> })}
+          {bow(15, 44)}
+        </pattern>
+      </defs>
+      <rect width="100%" height="72" fill="url(#cane)" />
+    </svg>
+  )
+}
+
+function Sleigh({ onFly }: { onFly: () => void }) {
+  return (
+    <svg className="sleigh" viewBox="0 0 380 170" role="button" aria-label="Make the sleigh fly again" onClick={onFly}>
+      <defs>
+        <linearGradient id="slr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e9414f" /><stop offset=".55" stopColor="#b3202f" /><stop offset="1" stopColor="#6e0f1c" /></linearGradient>
+        <linearGradient id="gld" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff1b8" /><stop offset=".5" stopColor="#e0b25c" /><stop offset="1" stopColor="#9a6c22" /></linearGradient>
+        <linearGradient id="rdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b57a4c" /><stop offset="1" stopColor="#6b4125" /></linearGradient>
+        <linearGradient id="rtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#b9c3cf" /></linearGradient>
+        <radialGradient id="rn2"><stop offset="0" stopColor="#ff6b6b" /><stop offset="1" stopColor="#ff6b6b" stopOpacity="0" /></radialGradient>
+        <filter id="sfur"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="2" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3" /></filter>
+        <filter id="ssb"><feGaussianBlur stdDeviation="3" /></filter>
+      </defs>
+      <ellipse cx="190" cy="160" rx="170" ry="7" fill="#000" opacity=".18" filter="url(#ssb)" />
+      <g fill="#fff3c4"><circle cx="8" cy="98" r="2.6" opacity=".9" /><circle cx="22" cy="70" r="1.8" opacity=".7" /><circle cx="5" cy="128" r="2.2" opacity=".8" /><circle cx="30" cy="140" r="1.5" opacity=".6" /></g>
+      <path d="M268 84Q214 66 154 90" stroke="#7a1522" strokeWidth="2.4" fill="none" /><path d="M268 86Q214 70 154 92" stroke="url(#gld)" strokeWidth="1.2" fill="none" />
+      <g stroke="#5a3519" strokeWidth="5.5" strokeLinecap="round" fill="none"><path d="M322 102L346 120M312 104L330 128M276 102L254 122M286 104L272 130" /></g>
+      <g fill="#2a1a10"><ellipse cx="348" cy="122" rx="4" ry="2.6" /><ellipse cx="332" cy="130" rx="4" ry="2.6" /><ellipse cx="252" cy="124" rx="4" ry="2.6" /><ellipse cx="270" cy="132" rx="4" ry="2.6" /></g>
+      <ellipse cx="298" cy="90" rx="40" ry="21" fill="url(#rdr)" /><path d="M262 98Q298 114 334 98Q330 110 298 112Q268 112 262 98Z" fill="#d9b48c" opacity=".7" /><g filter="url(#sfur)"><ellipse cx="256" cy="86" rx="6" ry="5" fill="#fff" /></g>
+      <path d="M326 80L346 56" stroke="#8d5a37" strokeWidth="15" strokeLinecap="round" /><path d="M334 66L346 56" stroke="#e8d3b8" strokeWidth="8" strokeLinecap="round" opacity=".7" />
+      <ellipse cx="349" cy="56" rx="16" ry="12" fill="#9a6643" /><ellipse cx="362" cy="60" rx="9" ry="7" fill="#6e4429" /><ellipse cx="344" cy="40" rx="4" ry="8" fill="#9a6643" transform="rotate(-20 344 40)" />
+      <circle cx="363" cy="60" r="11" fill="url(#rn2)" /><circle cx="363" cy="60" r="3.8" fill="#ff3b3b" /><circle cx="350" cy="52" r="2.6" fill="#111" /><circle cx="349.4" cy="51.2" r=".9" fill="#fff" />
+      <g stroke="#5a3a22" strokeWidth="3.4" fill="none" strokeLinecap="round"><path d="M346 44Q336 26 346 10M346 44Q356 30 366 22M341 34Q330 28 326 18M352 36Q366 32 372 38M346 24Q338 20 336 14" /></g>
+      <path d="M332 74Q338 86 330 96" stroke="url(#gld)" strokeWidth="4" fill="none" /><circle cx="333" cy="90" r="4.2" fill="url(#gld)" /><path d="M330 90h6" stroke="#7a5214" strokeWidth=".8" />
+      <path d="M22 130Q124 144 224 130Q250 125 252 102" stroke="#6d6d78" strokeWidth="7" fill="none" strokeLinecap="round" /><path d="M22 128Q124 141 224 128Q246 124 249 103" stroke="#e7e9f0" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".85" />
+      <path d="M74 116v14M158 120v12" stroke="url(#gld)" strokeWidth="4.5" />
+      <path d="M30 72Q22 40 46 36L64 78Z" fill="#8a1624" /><path d="M30 72Q22 40 46 36" stroke="#fff" strokeWidth="9" fill="none" strokeLinecap="round" filter="url(#sfur)" />
+      <path d="M30 72Q28 114 76 118L190 118Q226 114 232 72L206 80Q200 106 178 106L86 106Q60 104 58 80Z" fill="url(#slr)" /><path d="M36 78Q40 108 78 112L190 112" stroke="#fff" strokeOpacity=".28" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M46 100Q126 112 212 100" stroke="url(#gld)" strokeWidth="3.4" fill="none" /><path d="M78 100q4-6 10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0t10 0" stroke="url(#gld)" strokeWidth="1.6" fill="none" />
+      <path d="M228 80Q250 62 240 48Q230 40 222 52Q228 56 226 62" stroke="url(#gld)" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <path d="M58 82Q124 90 200 82L206 80L58 78Z" fill="#a31a2a" />
+      <path d="M118 84Q110 54 152 52Q192 54 182 86Z" fill="#b08a5c" /><path d="M118 84Q110 54 152 52" stroke="#d6b88c" strokeWidth="2" fill="none" /><path d="M138 54Q152 42 168 54" stroke="#6b4a2a" strokeWidth="3" fill="none" />
+      <g><rect x="124" y="38" width="22" height="20" rx="2" fill="#2e7d4f" transform="rotate(-8 135 48)" /><rect x="133" y="38" width="4.5" height="20" fill="url(#gld)" transform="rotate(-8 135 48)" /><rect x="152" y="30" width="20" height="24" rx="2" fill="#4a7fe0" transform="rotate(6 162 42)" /><rect x="160" y="30" width="4.5" height="24" fill="#fff" transform="rotate(6 162 42)" /><rect x="168" y="46" width="18" height="16" rx="2" fill="#e0b25c" /><rect x="175" y="46" width="4.5" height="16" fill="#c8202f" /><path d="M135 38q-8-9-12-3 2 6 12 3zM135 38q8-9 12-3-2 6-12 3z" fill="url(#gld)" /></g>
+      <path d="M62 90Q58 66 84 64Q108 66 104 90Z" fill="url(#slr)" /><path d="M62 90Q58 66 84 64" stroke="#fff" strokeOpacity=".3" strokeWidth="2" fill="none" /><rect x="62" y="80" width="42" height="5" fill="#1a1a1f" /><rect x="78" y="79" width="9" height="7" rx="1.5" fill="url(#gld)" />
+      <circle cx="83" cy="47" r="13" fill="#f2c9a5" /><circle cx="76" cy="51" r="3.6" fill="#f08a8a" opacity=".45" /><circle cx="91" cy="51" r="3.6" fill="#f08a8a" opacity=".45" />
+      <g filter="url(#sfur)"><ellipse cx="83" cy="57" rx="12.5" ry="10" fill="url(#rtn)" /><ellipse cx="83" cy="49" rx="9" ry="3" fill="#fff" /></g>
+      <circle cx="78.5" cy="45" r="1.8" fill="#222" /><circle cx="88" cy="45" r="1.8" fill="#222" /><circle cx="83.5" cy="50" r="2.8" fill="#e8a187" /><path d="M78 56q5 4 10 0" stroke="#b5655a" strokeWidth="1.2" fill="none" />
+      <path d="M68 42Q80 10 102 28Q92 32 96 42Z" fill="url(#slr)" /><g filter="url(#sfur)"><path d="M67 43Q82 36 97 42" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" /><circle cx="103" cy="28" r="6" fill="#fff" /></g>
+      <path d="M100 74Q132 72 164 86" stroke="#8a1624" strokeWidth="10" fill="none" strokeLinecap="round" /><g filter="url(#sfur)"><circle cx="106" cy="75" r="6" fill="#fff" /></g><circle cx="169" cy="87" r="4" fill="#f2c9a5" />
+    </svg>
+  )
+}
+
+function House() {
+  const r = rng(5)
+  const specks = Array.from({ length: 110 }, (_, i) => { const y = 76 + r() * 192, hw = y < 152 ? (106 * (y - 60)) / 92 : 106; return <circle key={i} cx={160 + (r() * 2 - 1) * hw * 0.9} cy={y} r={0.7 + r() * 1.3} fill="#3e1d0b" opacity={0.2 + r() * 0.3} /> })
+  const COL = ['#d9232f', '#2e9a54', '#f2b632', '#e0509a']
+  const gum = (x: number, y: number, c: string, rr = 5.5) => <g key={`${x}${y}`}><circle cx={x} cy={y} r={rr} fill={c} /><circle cx={x} cy={y + rr * 0.4} r={rr * 0.8} fill="#000" opacity=".16" /><ellipse cx={x - rr * 0.35} cy={y - rr * 0.4} rx={rr * 0.32} ry={rr * 0.2} fill="#fff" opacity=".75" /></g>
+  const roofT = [0.08, 0.23, 0.38, 0.53, 0.68, 0.83]
+  const win = (x: number) => <g key={x}><ellipse cx={x + 19} cy="238" rx="34" ry="9" fill="#ffd36b" opacity=".3" filter="url(#hb)" /><rect x={x} y="180" width="38" height="40" rx="3" fill="url(#hw)" /><path d={`M${x + 19} 180V220M${x} 200H${x + 38}`} stroke="#fff" strokeWidth="3" /><rect x={x} y="180" width="38" height="40" rx="3" fill="none" stroke="#fff" strokeWidth="4.5" /><rect x={x - 5} y="220" width="48" height="7" rx="3.5" fill="#fff" />{[0, 1, 2, 3].map(i => <rect key={i} x={x - 2 + i * 12} y="226" width="5" height={5 + (i % 2) * 5} rx="2.5" fill="#fff" />)}</g>
+  return (
+    <svg className="house" viewBox="0 0 320 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a2612f" /><stop offset="1" stopColor="#6b3a18" /></linearGradient>
+        <linearGradient id="hr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8a4d22" /><stop offset="1" stopColor="#5a2e12" /></linearGradient>
+        <radialGradient id="hw"><stop offset="0" stopColor="#fff3b8" /><stop offset=".6" stopColor="#ffc857" /><stop offset="1" stopColor="#e8932c" /></radialGradient>
+        <pattern id="hcs" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="12" height="12" fill="#fff" /><rect width="6" height="12" fill="#c8202f" /></pattern>
+        <filter id="hk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" /></filter>
+        <filter id="hb"><feGaussianBlur stdDeviation="5" /></filter>
+      </defs>
+      <ellipse cx="160" cy="288" rx="140" ry="9" fill="#000" opacity=".25" filter="url(#hb)" />
+      <circle cx="238" cy="38" r="12" fill="#fff" opacity=".35" filter="url(#hb)" /><circle cx="248" cy="18" r="9" fill="#fff" opacity=".25" filter="url(#hb)" />
+      <g filter="url(#hk)"><rect x="224" y="62" width="28" height="62" fill="#9b4a30" /><path d="M224 78H252M224 94H252M224 110H252M238 62V78M231 78V94M245 78V94M238 94V110" stroke="#fff" strokeWidth="1.6" opacity=".7" /></g>
+      <ellipse cx="238" cy="62" rx="19" ry="6" fill="#fff" />
+      <g filter="url(#hk)"><path d="M54 274V152L160 62L266 152V274Z" fill="url(#hg)" /></g>
+      <path d="M58 270V153L160 66L262 153V270" fill="none" stroke="#c88346" strokeWidth="2" opacity=".6" />
+      {specks}
+      <path d="M32 168L160 52L288 168" stroke="url(#hr)" strokeWidth="22" fill="none" strokeLinejoin="round" strokeLinecap="round" filter="url(#hk)" />
+      <path d="M32 160L160 44L288 160" stroke="#dbe7f3" strokeWidth="15" fill="none" strokeLinejoin="round" strokeLinecap="round" /><path d="M32 158L160 42L288 158" stroke="#fff" strokeWidth="12" fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      {roofT.flatMap((t, i) => [gum(32 + 128 * t, 170 - 118 * t + 2, COL[i % 4]), gum(288 - 128 * t, 170 - 118 * t + 2, COL[(i + 2) % 4])])}
+      {[0, 1, 2, 3, 4, 5, 6].map(i => <rect key={i} x={46 + i * 14} y={174 - i * 12.4} width="6" height={6 + (i % 3) * 3} rx="3" fill="#fff" />)}
+      {[0, 1, 2, 3, 4, 5, 6].map(i => <rect key={i} x={268 - i * 14} y={174 - i * 12.4} width="6" height={6 + ((i + 1) % 3) * 3} rx="3" fill="#fff" />)}
+      <circle cx="160" cy="118" r="15" fill="url(#hw)" /><path d="M160 103V133M145 118H175" stroke="#fff" strokeWidth="2.6" /><circle cx="160" cy="118" r="15" fill="none" stroke="#fff" strokeWidth="4.5" />
+      {win(76)}{win(206)}
+      <path d="M136 274V230Q136 206 160 206Q184 206 184 230V274Z" fill="#4b2410" /><path d="M136 274V230Q136 206 160 206Q184 206 184 230V274Z" fill="none" stroke="#fff" strokeWidth="5" /><path d="M160 208V274M148 212V274M172 212V274" stroke="#2f1508" strokeWidth="1.4" opacity=".7" />
+      {gum(176, 248, '#f2b632', 3.8)}
+      <circle cx="160" cy="228" r="11" fill="none" stroke="#2e7d4f" strokeWidth="5.5" /><g fill="#c8202f"><circle cx="153" cy="225" r="2" /><circle cx="167" cy="231" r="2" /><circle cx="160" cy="218" r="2" /></g><path d="M160 239q-7-7-10-1 2 5 10 1zM160 239q7-7 10-1-2 5-10 1z" fill="#c8202f" />
+      <path d="M116 274V240a7 7 0 0 1 14 0" fill="none" stroke="url(#hcs)" strokeWidth="6.5" strokeLinecap="round" /><path d="M190 274V240a7 7 0 0 1 14 0" fill="none" stroke="url(#hcs)" strokeWidth="6.5" strokeLinecap="round" />
+      <path d={'M54 266' + ' q5 9 10 0'.repeat(21)} stroke="#fff" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+      {[186, 206, 226, 246].flatMap((y, i) => [gum(62, y, COL[i % 4], 4), gum(258, y, COL[(i + 1) % 4], 4)])}
+      <ellipse cx="160" cy="278" rx="132" ry="13" fill="#dbe7f3" /><ellipse cx="160" cy="275" rx="128" ry="11" fill="#fff" />
+      <ellipse cx="160" cy="278" rx="50" ry="6" fill="#ffd36b" opacity=".18" />
     </svg>
   )
 }

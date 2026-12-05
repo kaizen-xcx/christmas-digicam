@@ -15,6 +15,7 @@ function FrameThumb({ layout, frame, shots = [], ok }: { layout: LayoutKey; fram
 
 export default function App() {
   const ok = useFonts()
+  const [fly, setFly] = useState(0)
   const [step, setStep] = useState<'layout' | 'frame' | 'capture' | 'result'>('layout')
   const [layout, setLayout] = useState<LayoutKey>('strip')
   const [frame, setFrame] = useState<Frame>(FRAMES[0])
@@ -29,9 +30,9 @@ export default function App() {
   const pick = (k: LayoutKey) => { setRestore(null); setLayout(k); setShots(Array(LAYOUTS[k].n).fill(null)); setStep('frame') }
   return (
     <>
-      <Scenery />
+      <Scenery fly={fly} onFly={() => setFly(f => f + 1)} />
       <main>
-      <header><h1>{APP_NAME}</h1>{step !== 'layout' && <button className="link" onClick={() => setStep(step === 'frame' ? 'layout' : step === 'capture' ? 'frame' : 'capture')}>Back</button>}</header>
+      <header><h1>{APP_NAME}</h1><button className="link" onClick={() => setFly(f => f + 1)}>🛷 Call the sleigh</button>{step !== 'layout' && <button className="link" onClick={() => setStep(step === 'frame' ? 'layout' : step === 'capture' ? 'frame' : 'capture')}>Back</button>}</header>
       {inApp && <div className="banner">The camera does not work inside Instagram. Tap the ••• menu and choose “Open in Chrome” or “Open in Safari”, or <button className="link" onClick={() => navigator.clipboard?.writeText(location.href)}>copy the link</button>. Uploading photos still works here.</div>}
       {step === 'layout' && <section><h2>Pick a layout</h2>{last && <button className="card" onClick={resume}><b>Continue your last design</b><span>Saved {new Date(last.at).toLocaleString()}</span></button>}<div className="cards">
         {(Object.keys(LAYOUTS) as LayoutKey[]).map(k => <button key={k} className="card" onClick={() => pick(k)}><b>{LAYOUTS[k].name}</b><span>{LAYOUTS[k].desc}</span></button>)}

@@ -67,3 +67,19 @@ button{border-color:#ffffff40}.primary{background:#2E7D4F;border-color:#4FB27A}
 .tree{position:fixed;left:max(6px,1.5vw);bottom:30px;width:clamp(125px,20vw,310px);z-index:0;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
 .tw{animation:twinkle 1.5s ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.tw{animation:none}}
+
+.fence{position:fixed;left:0;width:100%;bottom:34px;height:72px;z-index:0;pointer-events:none}
+.sleigh{position:fixed;top:40vh;left:0;width:clamp(170px,24vw,300px);z-index:0;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));animation:fly 46s linear infinite}
+@keyframes fly{0%{transform:translateX(-110%)}12%{transform:translateX(18vw) translateY(-10px)}25%{transform:translateX(48vw) translateY(6px)}38%{transform:translateX(78vw) translateY(-8px)}50%,100%{transform:translateX(calc(100vw + 20px))}}
+@media(prefers-reduced-motion:reduce){.sleigh{animation:none;transform:translateX(62vw)}}
+.viewfinder video{filter:contrast(1.03) saturate(1.08) sepia(.08) brightness(1.04)}
+.viewfinder:after{background:radial-gradient(ellipse at center,transparent 68%,#0003);mix-blend-mode:normal}
+
+/* v3: house on the left with the tree beside it; tappable sleigh; natural camera preview */
+.house{position:fixed;left:max(6px,1vw);bottom:30px;width:clamp(135px,21vw,330px);z-index:0;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.tree{left:calc(max(6px,1vw) + clamp(135px,21vw,330px) - 1.5vw);width:clamp(100px,16vw,250px)}
+.sleigh{position:fixed;top:40vh;left:0;width:clamp(180px,26vw,330px);z-index:2;cursor:pointer;pointer-events:auto;transform:translateX(-110%);filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));animation:fly 12s linear 1.2s forwards}
+@keyframes fly{0%{transform:translateX(-110%) translateY(0) rotate(-2deg)}25%{transform:translateX(25vw) translateY(-14px) rotate(2deg)}50%{transform:translateX(50vw) translateY(8px) rotate(-1deg)}75%{transform:translateX(78vw) translateY(-10px) rotate(2deg)}100%{transform:translateX(calc(100vw + 20px)) translateY(0) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.sleigh{animation:none;transform:translateX(62vw)}}
+.viewfinder video{filter:none}
+header{gap:12px;flex-wrap:wrap}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Image as KImage, Text, Line, Transformer } from 'react-konva'
 import type Konva from 'konva'
 import { FRAMES, type Frame, type Pattern } from './frames'
-import { renderStrip, pattern, type LayoutKey, type Shot } from './render'
+import { renderStrip, pattern, type Look, type LayoutKey, type Shot } from './render'
 import { GROUPS, svgUrl } from './stickers'
 import { saveDesign } from './lib'
 import { APP_NAME, HANDLE } from './config'
@@ -13,7 +13,7 @@ const BGS = ['#0E0D12', '#16243A', '#1F3D2B', '#7E1F27', '#B8323A', '#2B1A14', '
 const BORDERS = ['#F4EBDD', '#0E0D12', '#E0B25C', '#B8323A', '#2E4A3A', '#FFFFFF', '#16243A']
 const PATTERNS: Pattern[] = ['none', 'dots', 'stripes', 'stars', 'snow', 'plaid', 'checks']
 const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 }
-export type Saved = { layout: LayoutKey; frameId: string; shots: (Blob | null)[]; items: Item[]; look: Partial<Frame>; lines: { points: number[]; color: string; size: number }[]; tag: boolean; at: number }
+export type Saved = { layout: LayoutKey; frameId: string; shots: (Blob | null)[]; items: Item[]; look: Partial<Frame>; lines: { points: number[]; color: string; size: number }[]; tag: boolean; photoLook?: Look; at: number }
 const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji",sans-serif'
 
 // Die-cut sticker look: white outline + soft shadow, drawn at 2x for sharpness.
@@ -34,9 +34,9 @@ function Sticker({ src, plain, ...p }: { src: string; plain?: boolean } & Record
 
 export default function Editor({ layout, frame, setFrame, shots, onRetake, restore }: { layout: LayoutKey; frame: Frame; setFrame: (f: Frame) => void; shots: Shot[]; onRetake: () => void; restore?: Saved | null }) {
   const stage = useRef<Konva.Stage>(null), tr = useRef<Konva.Transformer>(null), n = useRef(0), init = useRef(!!restore), first = useRef(true), drawing = useRef(false), up = useRef<HTMLInputElement>(null)
-  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>(restore?.items ?? []), [tab, setTab] = useState(''), [tag, setTag] = useState(restore?.tag ?? true), [look, setLook] = useState<Partial<Frame>>(restore?.look ?? {}), [pen, setPen] = useState(false), [saved, setSaved] = useState(''), [penColor, setPenColor] = useState('#F4EBDD'), [penSize, setPenSize] = useState(6), [lines, setLines] = useState<{ points: number[]; color: string; size: number }[]>(restore?.lines ?? []), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
+  const [sel, setSel] = useState<string | null>(null), [items, setItems] = useState<Item[]>(restore?.items ?? []), [tab, setTab] = useState(''), [tag, setTag] = useState(restore?.tag ?? true), [look, setLook] = useState<Partial<Frame>>(restore?.look ?? {}), [pen, setPen] = useState(false), [photoLook, setPhotoLook] = useState<Look>(restore?.photoLook ?? 'original'), [saved, setSaved] = useState(''), [penColor, setPenColor] = useState('#F4EBDD'), [penSize, setPenSize] = useState(6), [lines, setLines] = useState<{ points: number[]; color: string; size: number }[]>(restore?.lines ?? []), [packs, setPacks] = useState<{ name: string; files: string[] }[]>([])
   const eff: Frame = useMemo(() => ({ ...frame, ...look, bg2: look.bg ? undefined : frame.bg2, ink: look.bg ? (lum(look.bg) > 140 ? '#0E0D12' : '#F4EBDD') : frame.ink, pat: look.bg || look.pattern ? (look.border ?? frame.border) : frame.pat }), [frame, look])
-  const { base, g } = useMemo(() => { const c = document.createElement('canvas'); return { base: c, g: renderStrip(c, layout, eff, shots, false) } }, [layout, eff, shots])
+  const { base, g } = useMemo(() => { const c = document.createElement('canvas'); return { base: c, g: renderStrip(c, layout, eff, shots, false, photoLook) } }, [layout, eff, shots, photoLook])
   const sc = Math.min(window.innerWidth - 32, 420) / g.W
   useEffect(() => { fetch('/stickers/index.json').then(r => r.json()).then(setPacks).catch(() => {}) }, [])
   const tabs = [...packs.map(p => ({ name: p.name, files: p.files, svgs: [] as string[], emoji: [] as string[], plain: false })), ...GROUPS.map(g => ({ ...g, files: [] as string[], plain: (g as { plain?: boolean }).plain ?? false }))]
@@ -77,7 +77,7 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake, resto
   const save = async () => {
     try {
       const blobs = await Promise.all(shots.map(s => (s ? new Promise<Blob | null>(r => s.toBlob(r, 'image/jpeg', 0.92)) : Promise.resolve(null))))
-      await saveDesign({ layout, frameId: frame.id, shots: blobs, items, look, lines, tag, at: Date.now() } satisfies Saved)
+      await saveDesign({ layout, frameId: frame.id, shots: blobs, items, look, lines, tag, photoLook, at: Date.now() } satisfies Saved)
       setSaved('Saved on this device')
     } catch { setSaved('Could not save in this browser') }
   }
@@ -147,6 +147,9 @@ export default function Editor({ layout, frame, setFrame, shots, onRetake, resto
           <button disabled={!lines.length} onClick={() => setLines(l => l.slice(0, -1))}>Undo</button>
           <button disabled={!lines.length} onClick={() => setLines([])}>Clear</button>
         </div>
+
+        <h3>Photo look</h3>
+        <div className="chips">{(['original', 'cozy', 'film'] as Look[]).map(l => <button key={l} className={'chip' + (photoLook === l ? ' on' : '')} onClick={() => setPhotoLook(l)}>{l === 'original' ? 'Original' : l === 'cozy' ? 'Cozy' : 'Film'}</button>)}</div>
 
         <h3>Colors</h3>
         <div className="ctl">

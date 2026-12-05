@@ -19,22 +19,30 @@ export function pattern(c: CanvasRenderingContext2D, f: Frame, W: number, H: num
   c.restore()
 }
 
-// Digicam look: warm tint, punchy contrast, grain, soft vignette. Pixel math so it works on Safari too.
-function digicam(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const img = c.getImageData(x, y, w, h), d = img.data
+export type Look = 'original' | 'cozy' | 'film'
+// cozy = gentle warm phone-camera look; film = the old punchy digicam look; original = untouched.
+const LOOKS = {
+  cozy: { r: [1.04, 4], g: [1.0, 2], b: [0.94, 0], sat: 1.08, con: 1.03, fade: 0.94, lift: 10, noise: 3, vig: 0.12 },
+  film: { r: [1.08, 8], g: [1.02, 0], b: [0.9, 0], sat: 1, con: 1.12, fade: 1, lift: 0, noise: 20, vig: 0.35 },
+}
+function applyLook(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, mode: Look) {
+  if (mode === 'original') return
+  const P = LOOKS[mode], img = c.getImageData(x, y, w, h), d = img.data
   for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * 20
-    d[i] = (d[i] * 1.08 + 8 - 128) * 1.12 + 128 + n
-    d[i + 1] = (d[i + 1] * 1.02 - 128) * 1.12 + 128 + n
-    d[i + 2] = (d[i + 2] * 0.9 - 128) * 1.12 + 128 + n
+    let r = d[i] * P.r[0] + P.r[1], g = d[i + 1] * P.g[0] + P.g[1], b = d[i + 2] * P.b[0] + P.b[1]
+    const l = 0.299 * r + 0.587 * g + 0.114 * b, n = (Math.random() - 0.5) * P.noise
+    r = l + (r - l) * P.sat; g = l + (g - l) * P.sat; b = l + (b - l) * P.sat
+    d[i] = ((r - 128) * P.con + 128) * P.fade + P.lift + n
+    d[i + 1] = ((g - 128) * P.con + 128) * P.fade + P.lift + n
+    d[i + 2] = ((b - 128) * P.con + 128) * P.fade + P.lift + n
   }
   c.putImageData(img, x, y)
-  const g = c.createRadialGradient(x + w / 2, y + h / 2, h * 0.35, x + w / 2, y + h / 2, h * 0.85)
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)')
-  c.fillStyle = g; c.fillRect(x, y, w, h)
+  const gr = c.createRadialGradient(x + w / 2, y + h / 2, h * 0.35, x + w / 2, y + h / 2, h * 0.85)
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${P.vig})`)
+  c.fillStyle = gr; c.fillRect(x, y, w, h)
 }
 
-export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, shots: Shot[], caption = true) {
+export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, shots: Shot[], caption = true, look: Look = 'original') {
   const L = LAYOUTS[layout], pad = 36, gap = 20, cap = layout === 'polaroid' ? 200 : 140, rows = Math.ceil(L.n / L.cols)
   const sw = Math.round((L.W - 2 * pad - (L.cols - 1) * gap) / L.cols), sh = Math.round(sw / L.ar)
   const end = pad + rows * sh + (rows - 1) * gap, H = end + cap
@@ -48,7 +56,7 @@ export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, 
     if (s) {
       const k = Math.max(sw / s.width, sh / s.height)
       c.drawImage(s, (s.width - sw / k) / 2, (s.height - sh / k) / 2, sw / k, sh / k, x, y, sw, sh)
-      digicam(c, x, y, sw, sh)
+      applyLook(c, x, y, sw, sh, look)
     } else { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x, y, sw, sh) }
   }
   const k = layout === 'polaroid' ? 1.3 : 1
