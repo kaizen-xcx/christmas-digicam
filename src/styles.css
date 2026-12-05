@@ -45,3 +45,25 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tray button{padding:6px;font-size:28px;line-height:1;display:grid;place-items:center;aspect-ratio:1}.tray img{width:100%;height:100%}
 footer{text-align:center;opacity:.75;margin-top:36px;font-size:14px}footer a{color:var(--gold)}
 .sw{flex-wrap:wrap}.ctl .hint{margin:0;flex:1 1 100%}.ctl input[type=range]{flex:1 1 140px;padding:0}
+/* Festive look: cranberry sky, snowfall, string lights, snowman */
+:root{--ink2:rgba(48,8,16,.66)}
+body{background:radial-gradient(900px 520px at 50% -8%,#f0626d 0%,rgba(240,98,109,0) 62%),linear-gradient(180deg,#bd2233 0%,#8a1424 100%) fixed;min-height:100vh}
+main{position:relative;z-index:1;padding:calc(48px + env(safe-area-inset-top)) 16px 100px}
+h1{color:#FFE9B8;text-shadow:0 2px 0 #7a1020}.hint{opacity:.9}
+button{border-color:#ffffff40}.primary{background:#2E7D4F;border-color:#4FB27A}
+.chip.on{background:rgba(0,0,0,.5)}.link,footer a{color:#FFE9B8}.banner,.note{background:rgba(48,8,16,.85)}
+.snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.lights{position:fixed;top:0;left:0;right:0;height:calc(34px + env(safe-area-inset-top));z-index:3;pointer-events:none;
+ background:radial-gradient(circle at 12px 20px,#ffd36b 0 5px,transparent 6px),radial-gradient(circle at 36px 24px,#7bb8ff 0 5px,transparent 6px),radial-gradient(circle at 60px 20px,#7be0a1 0 5px,transparent 6px),radial-gradient(circle at 84px 24px,#fff 0 5px,transparent 6px);
+ background-size:96px 100%;background-position:0 env(safe-area-inset-top);background-repeat:repeat-x;animation:twinkle 2.2s ease-in-out infinite alternate}
+.lights:before{content:'';position:absolute;left:0;right:0;top:calc(10px + env(safe-area-inset-top));height:2px;background:#1f3d2b}
+@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+.drift{position:fixed;left:0;right:0;bottom:0;height:50px;z-index:0;pointer-events:none;
+ background:linear-gradient(#fff,#fff) bottom/100% 16px no-repeat,radial-gradient(circle at 50% 100%,#fff 0 36px,transparent 37px) 0 100%/84px 50px repeat-x,radial-gradient(circle at 50% 100%,#e3edf8 0 30px,transparent 31px) 42px 100%/84px 44px repeat-x}
+.snowman{position:fixed;right:max(8px,2vw);bottom:30px;width:clamp(115px,18vw,280px);z-index:0;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25));transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){.lights,.snowman{animation:none}}
+
+.tree{position:fixed;left:max(6px,1.5vw);bottom:30px;width:clamp(125px,20vw,310px);z-index:0;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+.tw{animation:twinkle 1.5s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.tw{animation:none}}

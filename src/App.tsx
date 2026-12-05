@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FRAMES, type Frame } from './frames'
 import { LAYOUTS, renderStrip, type LayoutKey, type Shot } from './render'
 import Capture from './Capture'
+import Scenery from './Scenery'
 import Editor, { type Saved } from './Editor'
 import { inApp, useFonts, loadDesign, fileToCanvas } from './lib'
 import { APP_NAME } from './config'
@@ -27,7 +28,9 @@ export default function App() {
   }
   const pick = (k: LayoutKey) => { setRestore(null); setLayout(k); setShots(Array(LAYOUTS[k].n).fill(null)); setStep('frame') }
   return (
-    <main>
+    <>
+      <Scenery />
+      <main>
       <header><h1>{APP_NAME}</h1>{step !== 'layout' && <button className="link" onClick={() => setStep(step === 'frame' ? 'layout' : step === 'capture' ? 'frame' : 'capture')}>Back</button>}</header>
       {inApp && <div className="banner">The camera does not work inside Instagram. Tap the ••• menu and choose “Open in Chrome” or “Open in Safari”, or <button className="link" onClick={() => navigator.clipboard?.writeText(location.href)}>copy the link</button>. Uploading photos still works here.</div>}
       {step === 'layout' && <section><h2>Pick a layout</h2>{last && <button className="card" onClick={resume}><b>Continue your last design</b><span>Saved {new Date(last.at).toLocaleString()}</span></button>}<div className="cards">
@@ -39,6 +42,7 @@ export default function App() {
       {step === 'capture' && <Capture layout={layout} shots={shots} setShots={setShots} onDone={() => setStep('result')} />}
       {step === 'result' && <Editor layout={layout} frame={frame} setFrame={setFrame} shots={shots} restore={restore} onRetake={() => setStep('capture')} />}
       <footer>Made by <a href="https://instagram.com/kaizen.xcx" target="_blank" rel="noreferrer">@kaizen.xcx</a>. Your photos never leave your device.</footer>
-    </main>
+      </main>
+    </>
   )
 }
