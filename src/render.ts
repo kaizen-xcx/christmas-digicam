@@ -33,11 +33,13 @@ function blur(src: HTMLCanvasElement, n = 3) {
   for (let i = n - 1; i >= 0; i--) { const [pw, ph] = sizes[i], t = mk(pw, ph), g = t.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, pw, ph); cur = t }
   return cur
 }
-function applyLook(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, mode: Look) {
+function applyLook(dst: CanvasRenderingContext2D, X: number, Y: number, w: number, h: number, mode: Look, amount = 1) {
   const P = (LOOKS as Record<string, (typeof LOOKS)['cozy']>)[mode]
-  if (!P) return
+  if (!P || amount <= 0) return
+  // Build the full-strength look off-screen, then blend it over the original by `amount`.
+  const out = mk(w, h), c = out.getContext('2d')!, x = 0, y = 0
   const base = mk(w, h), bg = base.getContext('2d')!
-  bg.drawImage(c.canvas, x, y, w, h, 0, 0, w, h)
+  bg.drawImage(dst.canvas, X, Y, w, h, 0, 0, w, h)
   const img = bg.getImageData(0, 0, w, h), d = img.data, hi = bg.createImageData(w, h), hd = hi.data
   const cl = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v)
   for (let i = 0; i < d.length; i += 4) {
@@ -75,9 +77,10 @@ function applyLook(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   const vg = c.createRadialGradient(x + w / 2, y + h / 2, h * 0.35, x + w / 2, y + h / 2, h * 0.9); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, P.vig)
   c.fillStyle = vg; c.fillRect(x, y, w, h)
   c.restore()
+  dst.save(); dst.globalAlpha = Math.min(1, amount); dst.drawImage(out, X, Y); dst.restore()
 }
 
-export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, shots: Shot[], caption = true, look: Look = 'original') {
+export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, shots: Shot[], caption = true, look: Look = 'original', amount = 1) {
   const L = LAYOUTS[layout], pad = 36, gap = 20, cap = layout === 'polaroid' ? 200 : 140, rows = Math.ceil(L.n / L.cols)
   const sw = Math.round((L.W - 2 * pad - (L.cols - 1) * gap) / L.cols), sh = Math.round(sw / L.ar)
   const end = pad + rows * sh + (rows - 1) * gap, H = end + cap
@@ -91,7 +94,7 @@ export function renderStrip(cv: HTMLCanvasElement, layout: LayoutKey, f: Frame, 
     if (s) {
       const k = Math.max(sw / s.width, sh / s.height)
       c.drawImage(s, (s.width - sw / k) / 2, (s.height - sh / k) / 2, sw / k, sh / k, x, y, sw, sh)
-      applyLook(c, x, y, sw, sh, look)
+      applyLook(c, x, y, sw, sh, look, amount)
     } else { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x, y, sw, sh) }
   }
   const k = layout === 'polaroid' ? 1.3 : 1
